@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Pro | Gestão e Repasse</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f0f2f5;
+            --primary: #4f46e5;
+            --secondary: #6366f1;
+            --pix: #32bcad; /* Cor característica do Pix */
+            --income: #10b981;
+            --expense: #ef4444;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- TELA INICIAL --- */
+        #welcome-screen { text-align: center; padding: 40px; max-width: 500px; }
+        .hero-icon { font-size: 4rem; margin-bottom: 20px; display: inline-block; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        
+        .btn-launch {
+            padding: 18px 40px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        /* --- APP CONTAINER --- */
+        #app-container { display: none; width: 100%; max-width: 480px; padding: 20px; }
+
+        .main-card {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: var(--white);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* --- TABS --- */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: #e5e7eb;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* --- PIX MODULE --- */
+        .pix-box {
+            background: #e0f2f1;
+            border: 2px dashed var(--pix);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+        }
+        .pix-header { display: flex; align-items: center; gap: 10px; color: var(--pix); font-weight: 700; margin-bottom: 15px; }
+        .btn-pix { width: 100%; padding: 14px; background: var(--pix); color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; }
+
+        /* --- FORM & LISTS --- */
+        .card-form { background: var(--white); padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; border: 1.5px solid #e5e7eb; border-radius: 10px; margin-bottom: 10px; outline: none; }
+        .btn-add { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+
+        .transaction-list { list-style: none; padding: 0; }
+        .transaction-item {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #ddd;
+        }
+        .t-income { border-left-color: var(--income); color: var(--income); }
+        .t-expense { border-left-color: var(--expense); color: var(--expense); }
+        .t-pix { border-left-color: var(--pix); color: var(--pix); }
+
+        .progress-container { height: 6px; background: rgba(255,255,255,0.2); border-radius: 10px; margin-top: 10px; }
+        #progress-bar { height: 100%; width: 0%; background: #fff; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="welcome-screen">
+    <div class="hero-icon">💸</div>
+    <h1>Finance Pro 3.0</h1>
+    <p style="color: var(--text-muted);">Gestão completa com repasse instantâneo via Pix.</p>
+    <button class="btn-launch" onclick="startApp()">Entrar no Aplicativo</button>
+</div>
+
+<div id="app-container">
+    <div class="main-card">
+        <span style="font-size: 0.8rem; opacity: 0.9;">Saldo em Conta</span>
+        <h2 id="balance">R$ 0,00</h2>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <small id="progress-text" style="font-size: 0.7rem; opacity: 0.8; margin-top: 5px; display: block;">Gastos: 0%</small>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('gestao')">Gestão</button>
+        <button class="tab-btn" onclick="switchTab('pix')">Repasse Pix</button>
+    </div>
+
+    <div id="gestao" class="tab-content active">
+        <div class="card-form">
+            <form id="form-gestao">
+                <input type="text" id="text" placeholder="Descrição (ex: Aluguel)" required>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" step="0.01" id="amount" placeholder="Valor" required>
+                    <select id="type" style="width: 120px;">
+                        <option value="income">Entrada</option>
+                        <option value="expense">Saída</option>
+                    </select>
+                </div>
+                <button class="btn-add">Salvar Lançamento</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="pix" class="tab-content">
+        <div class="pix-box">
+            <div class="pix-header"><span>❖</span> Repasse Instantâneo</div>
+            <form id="form-pix">
+                <input type="text" id="pix-dest" placeholder="Chave ou Nome do Destinatário" required>
+                <input type="number" step="0.01" id="pix-amount" placeholder="Valor do Repasse (R$)" required>
+                <button type="submit" class="btn-pix">Confirmar Envio Instantâneo</button>
+            </form>
+        </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin: 0; font-size: 1rem;">Histórico Geral</h3>
+        <button onclick="clearAll()" style="background: none; border: none; color: var(--expense); font-size: 0.7rem; cursor: pointer;">Resetar Dados</button>
+    </div>
+    
+    <ul id="transactions" class="transaction-list"></ul>
+</div>
+
+<script>
+    const list = document.getElementById('transactions');
+    let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+    function startApp() {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+        render();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // Lógica de Gestão Comum
+    document.getElementById('form-gestao').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = document.getElementById('text').value;
+        const amt = document.getElementById('amount').value;
+        const type = document.getElementById('type').value;
+        
+        saveTransaction(text, type === 'expense' ? -amt : amt, 'normal');
+        e.target.reset();
+    });
+
+    // Lógica de Repasse Instantâneo (Pix)
+    document.getElementById('form-pix').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dest = document.getElementById('pix-dest').value;
+        const val = document.getElementById('pix-amount').value;
+        
+        if(confirm(`Confirmar envio de R$ ${val} para ${dest}?`)) {
+            saveTransaction(`Pix enviado: ${dest}`, -val, 'pix');
+            e.target.reset();
+            switchTab('gestao'); // Volta para a gestão para ver o saldo
+        }
+    });
+
+    function saveTransaction(text, amount, category) {
+        const transaction = {
+            id: Date.now(),
+            text,
+            amount: parseFloat(amount),
+            category, // 'normal' ou 'pix'
+            date: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) + ' - ' + new Date().toLocaleDateString('pt-BR')
+        };
+        transactions.unshift(transaction);
+        updateLocalStorage();
+        render();
+    }
+
+    function updateLocalStorage() {
+        localStorage.setItem('transactions', JSON.stringify(transactions));
+    }
+
+    function render() {
+        list.innerHTML = '';
+        const amounts = transactions.map(t => t.amount);
+        const total = amounts.reduce((acc, item) => (acc += item), 0);
+        const income = amounts.filter(item => item > 0).reduce((acc, item) => (acc += item), 0);
+        const expense = Math.abs(amounts.filter(item => item < 0).reduce((acc, item) => (acc += item), 0));
+
+        document.getElementById('balance').innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        
+        const percent = income > 0 ? Math.min((expense / income) * 100, 100) : 0;
+        document.getElementById('progress-bar').style.width = `${percent}%`;
+        document.getElementById('progress-text').innerText = `Consumo de Receita: ${Math.round(percent)}%`;
+
+        transactions.forEach(t => {
+            let cssClass = t.amount < 0 ? 't-expense' : 't-income';
+            if(t.category === 'pix') cssClass = 't-pix';
+
+            const item = document.createElement('li');
+            item.className = `transaction-item ${cssClass}`;
+            item.innerHTML = `
+                <div>
+                    <b>${t.category === 'pix' ? '❖ ' : ''}${t.text}</b><br>
+                    <small>${t.date}</small>
+                </div>
+                <div style="font-weight: 700;">
+                    ${t.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    <button onclick="removeTransaction(${t.id})" style="border:none; background:none; color:#ccc; cursor:pointer; margin-left:10px;">✕</button>
+                </div>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    function removeTransaction(id) {
+        transactions = transactions.filter(t => t.id !== id);
+        updateLocalStorage();
+        render();
+    }
+
+    function clearAll() {
+        if(confirm("Apagar todos os registros?")) {
+            transactions = [];
+            updateLocalStorage();
+            render();
+        }
+    }
+</script>
+</body>
+</html>
